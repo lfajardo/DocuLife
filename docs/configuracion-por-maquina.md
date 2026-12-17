@@ -1,11 +1,16 @@
 # Configuracion por maquina (PC / Debian Live / Android-Termux)
 
 Hay UN UNICO fichero de configuracion: `doculife.conf` en la raiz del
-repositorio. Edítalo una vez antes de instalar; `instala.sh` lo copia a cada
-maquina y todos los comandos lo leen desde ahí. No hay variables sueltas en
-ningun script.
+repositorio. Configúralo una vez con `./configura.sh` (interactivo) o editándolo
+a mano; `instala.sh` lo copia a cada maquina y todos los comandos lo leen desde
+ahí. No hay variables sueltas en ningun script.
 
-## 1. `doculife.conf` del repositorio (edítalo antes de instalar)
+El fichero es **portátil y no contiene secrets**: se puede copiar tal cual
+entre PC, Debian Live y Termux. Los secrets (contraseña de aplicación) viven
+solo en el `rclone.conf` de cada máquina (ver `configura-nube`), así que cada
+máquina puede tener su propia contraseña de app.
+
+## 1. `doculife.conf` del repositorio (configúralo antes de instalar)
 
 ```sh
 DOCULIFE_BASE_PC="/datos"              # raiz en PC y Debian Live
@@ -23,10 +28,17 @@ y `DOCULIFE_REMOTE_ARCHIVO` aqui.
 - PC / Debian Live: `/etc/doculife.conf`
 - Termux: `~/.config/doculife/doculife.conf`
 
-El instalador lo genera a partir del `doculife.conf` del repo anadiendo el
-`DOCULIFE_BASE` correspondiente a esa maquina. No lo edites a mano salvo que
-sepas lo que haces; si cambias el del repo, vuelve a ejecutar `instala.sh`.
-Se puede apuntar a otro fichero con la variable de entorno `DOCULIFE_CONF`.
+El instalador lo genera a partir del `doculife.conf` del repo eligiendo el
+`DOCULIFE_BASE` segun la máquina (PC o móvil). Como el fichero del repo es
+portátil, basta copiarlo de una máquina a otra y re-ejecutar `instala.sh`.
+No lo edites a mano salvo que sepas lo que haces; si cambias el del repo,
+vuelve a ejecutar `instala.sh`. Se puede apuntar a otro fichero con la
+variable de entorno `DOCULIFE_CONF`.
+
+**Secrets por máquina**: `doculife.conf` no guarda ninguna contraseña. Cada
+máquina crea su remote con `configura-nube` y su propia contraseña de
+aplicación, que queda cifrada solo en `~/.config/rclone/rclone.conf` de esa
+máquina.
 
 ## 3. Alta del remote WebDAV (una vez por maquina, nombre garantizado)
 
@@ -93,9 +105,11 @@ sincro --resync                          # primera vez
 
 ## 7. Personalizacion avanzada
 
-- Toda la personalizacion vive en el `doculife.conf` del repositorio: cambias
+- Toda la personalizacion vive en el `doculife.conf` del repositorio
+  (recuerda regenerarlo con `./configura.sh` o editarlo a mano): cambias
   `DOCULIFE_BASE_PC` / `DOCULIFE_BASE_MOVIL`, `DOCULIFE_REMOTE`,
-  `DOCULIFE_REMOTE_SYNC` o `DOCULIFE_REMOTE_ARCHIVO` alli, vuelves a ejecutar
-  `instala.sh` en cada maquina y relanzas `configura-nube` si cambio el remote.
+  `DOCULIFE_REMOTE_SYNC` o `DOCULIFE_REMOTE_ARCHIVO` alli, copias el fichero
+  a cada maquina, vuelves a ejecutar `instala.sh` y relanzas `configura-nube`
+  si cambio el remote (cada maquina con su propia contraseña de app).
 - Timer automatico de `sube` (solo PC, desactivado por defecto):
   `sudo systemctl enable --now docu-life-sube.timer`.

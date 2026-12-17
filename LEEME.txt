@@ -21,14 +21,17 @@ Comandos (iguales en PC y movil):
   lista-archivo P  busca bajo demanda en el archivo remoto, sin descargar nada.
 
 Primeros pasos:
-  0. Edita UNA sola vez doculife.conf en la raiz del repositorio (raices por
-     maquina, nombre del remote y rutas remotas). Es el unico fichero de
-     configuracion; instala.sh lo copia a cada maquina.
+  0. Configura UNA sola vez: ./configura.sh (interactivo; edita doculife.conf
+     en la raiz del repo). Ese fichero es PORTATIL y no lleva secrets: se
+     puede copiar tal cual a todas las maquinas. instala.sh lo copia a cada
+     una segun sea PC o movil.
   1. Dependencias: PC: rclone, mergerfs (y 'user_allow_other' en /etc/fuse.conf).
      Movil (Termux): pkg install rclone.
   2. Tras instalar, en cada maquina: configura-nube
      (crea el remote de rclone con el nombre de doculife.conf; solo pide
-     URL, usuario y contrasena de aplicacion). Ver docs/rclone-webdav.md.
+     URL, usuario y contrasena de aplicacion). El secret queda solo en el
+     rclone de esa maquina, nunca en doculife.conf: cada maquina puede tener
+     su propia contrasena de aplicacion. Ver docs/rclone-webdav.md.
   3. En cada maquina nueva: sincro --resync
   4. Dia a dia: trabaja en local/, marca con -nube o -arch, y ejecuta
      promo / arch / sube / sincro cuando toque.
