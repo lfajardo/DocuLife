@@ -1,61 +1,57 @@
 # Configuracion por maquina (PC / Debian Live / Android-Termux)
 
-Hay dos niveles de personalizacion:
+Hay UN UNICO fichero de configuracion: `doculife.conf` en la raiz del
+repositorio. Edítalo una vez antes de instalar; `instala.sh` lo copia a cada
+maquina y todos los comandos lo leen desde ahí. No hay variables sueltas en
+ningun script.
 
-1. **Antes de instalar**: variables al inicio de `instala.sh`.
-2. **Despues de instalar**: el fichero `doculife.conf` que define cada maquina.
-
-## 1. Variables de `instala.sh` (antes de ejecutar)
+## 1. `doculife.conf` del repositorio (edítalo antes de instalar)
 
 ```sh
-BASE_PC="/datos"                 # raiz en PC y Debian Live
-BASE_MOVIL="$HOME/datos"        # raiz en Termux
-REMOTE="nextcloud"              # nombre del remote rclone (WebDAV)
-REMOTE_SYNC="DocuLife/sincronizado"   # ruta remota de sincronizado/
-REMOTE_ARCHIVO="DocuLife/archivado"  # ruta remota de archivado/
+DOCULIFE_BASE_PC="/datos"              # raiz en PC y Debian Live
+DOCULIFE_BASE_MOVIL="$HOME/datos"    # raiz en Termux
+DOCULIFE_REMOTE="nextcloud"          # nombre del remote rclone (WebDAV)
+DOCULIFE_REMOTE_SYNC="DocuLife/sincronizado"   # ruta remota de sincronizado/
+DOCULIFE_REMOTE_ARCHIVO="DocuLife/archivado"  # ruta remota de archivado/
 ```
 
-Si tu Nextcloud cuelga las carpetas en otra ruta, cambia `REMOTE_SYNC` y
-`REMOTE_ARCHIVO` aqui (o luego en `doculife.conf`).
+Si tu Nextcloud cuelga las carpetas en otra ruta, cambia `DOCULIFE_REMOTE_SYNC`
+y `DOCULIFE_REMOTE_ARCHIVO` aqui.
 
-## 2. `doculife.conf` (despues de instalar)
+## 2. `doculife.conf` instalado en cada maquina (copia automatica)
 
 - PC / Debian Live: `/etc/doculife.conf`
 - Termux: `~/.config/doculife/doculife.conf`
 
-Contenido (ejemplo):
+El instalador lo genera a partir del `doculife.conf` del repo anadiendo el
+`DOCULIFE_BASE` correspondiente a esa maquina. No lo edites a mano salvo que
+sepas lo que haces; si cambias el del repo, vuelve a ejecutar `instala.sh`.
+Se puede apuntar a otro fichero con la variable de entorno `DOCULIFE_CONF`.
+
+## 3. Alta del remote WebDAV (una vez por maquina, nombre garantizado)
+
+En vez de `rclone config` manual, usa:
 
 ```sh
-DOCULIFE_BASE="/datos"
-DOCULIFE_REMOTE="nextcloud"
-DOCULIFE_REMOTE_SYNC="DocuLife/sincronizado"
-DOCULIFE_REMOTE_ARCHIVO="DocuLife/archivado"
+configura-nube
 ```
 
-`DOCULIFE_REMOTE` debe coincidir con el nombre que le diste al remote en
-`rclone config`. Se puede saltar el fichero con la variable de entorno
-`DOCULIFE_CONF` apuntando a otro path.
+El comando lee `DOCULIFE_REMOTE` del `doculife.conf` instalado y crea/actualiza
+ese remote en rclone (pide solo URL WebDAV, usuario y contrasena de aplicacion,
+que se guarda cifrada con `rclone obscure`). Como el nombre sale del mismo
+fichero que usan todos los comandos, no puede haber discrepancias. La contrasena
+de aplicacion se crea en Nextcloud -> Ajustes -> Seguridad -> Nueva contrasena
+de app, una vez, y se reutiliza en todas las maquinas.
 
-## 3. Alta del remote WebDAV (igual en las tres maquinas)
-
-```sh
-rclone config
-# n -> nombre: nextcloud
-# tipo: webdav
-# url: https://TU_HOST/remote.php/dav/files/TU_USUARIO/
-# vendor: nextcloud
-# user: TU_USUARIO
-# pass: CONTRASENA_DE_APLICACION   (Nextcloud -> Ajustes -> Seguridad -> Nueva contrasena de app)
-```
-
-Comprueba con `rclone lsd nextcloud:`. La contrasena de aplicacion se crea una
-vez en Nextcloud y se reutiliza en todas las maquinas.
+Comprueba con `rclone lsd nextcloud:` (sustituye por tu `DOCULIFE_REMOTE`).
 
 ## 4. PC de escritorio (Debian)
 
 ```sh
+# antes: edita doculife.conf en la raiz del repo (una sola vez para todas)
 sudo apt install rclone mergerfs        # y 'user_allow_other' en /etc/fuse.conf
 sudo ./instala.sh pc
+configura-nube                          # crea el remote con el nombre de doculife.conf
 sincro --resync                          # primera vez en esta maquina
 ```
 
@@ -81,7 +77,7 @@ Igual que el PC, con dos salvedades:
 pkg install rclone
 termux-setup-storage                     # si vas a compartir desde otras apps
 ./instala.sh movil
-rclone config                           # mismo remote WebDAV que en el PC
+configura-nube                           # mismo remote WebDAV que en el PC
 sincro --resync                          # primera vez
 ```
 
@@ -97,7 +93,9 @@ sincro --resync                          # primera vez
 
 ## 7. Personalizacion avanzada
 
-- Otra raiz por maquina: edita `DOCULIFE_BASE` en `doculife.conf`.
-- Otro nombre de remote: edita `DOCULIFE_REMOTE` (y el nombre en `rclone config`).
+- Toda la personalizacion vive en el `doculife.conf` del repositorio: cambias
+  `DOCULIFE_BASE_PC` / `DOCULIFE_BASE_MOVIL`, `DOCULIFE_REMOTE`,
+  `DOCULIFE_REMOTE_SYNC` o `DOCULIFE_REMOTE_ARCHIVO` alli, vuelves a ejecutar
+  `instala.sh` en cada maquina y relanzas `configura-nube` si cambio el remote.
 - Timer automatico de `sube` (solo PC, desactivado por defecto):
   `sudo systemctl enable --now docu-life-sube.timer`.

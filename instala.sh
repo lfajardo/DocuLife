@@ -1,13 +1,20 @@
 #!/bin/sh
 set -eu
 
-BASE_PC="/datos"
-BASE_MOVIL="${HOME}/datos"
-REMOTE="nextcloud"
-REMOTE_SYNC="DocuLife/sincronizado"
-REMOTE_ARCHIVO="DocuLife/archivado"
-
 SRC_DIR=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
+CONF_SRC="$SRC_DIR/doculife.conf"
+
+if [ ! -f "$CONF_SRC" ]; then
+  echo "instala: falta $CONF_SRC (fichero de configuracion unico del repo)" >&2
+  exit 1
+fi
+. "$CONF_SRC"
+
+: "${DOCULIFE_BASE_PC:?DOCULIFE_BASE_PC no definido en doculife.conf}"
+: "${DOCULIFE_BASE_MOVIL:?DOCULIFE_BASE_MOVIL no definido en doculife.conf}"
+: "${DOCULIFE_REMOTE:?DOCULIFE_REMOTE no definido en doculife.conf}"
+: "${DOCULIFE_REMOTE_SYNC:?DOCULIFE_REMOTE_SYNC no definido en doculife.conf}"
+: "${DOCULIFE_REMOTE_ARCHIVO:?DOCULIFE_REMOTE_ARCHIVO no definido en doculife.conf}"
 
 uso() {
   echo "uso: $0 pc | movil" >&2
@@ -16,18 +23,14 @@ uso() {
 
 escribe_conf() {
   conf="$1"
-  if [ -f "$conf" ]; then
-    echo "instala: ya existe $conf, se respeta"
-    return 0
-  fi
   mkdir -p "$(dirname "$conf")"
   cat > "$conf" <<EOF
 DOCULIFE_BASE="$BASE"
-DOCULIFE_REMOTE="$REMOTE"
-DOCULIFE_REMOTE_SYNC="$REMOTE_SYNC"
-DOCULIFE_REMOTE_ARCHIVO="$REMOTE_ARCHIVO"
+DOCULIFE_REMOTE="$DOCULIFE_REMOTE"
+DOCULIFE_REMOTE_SYNC="$DOCULIFE_REMOTE_SYNC"
+DOCULIFE_REMOTE_ARCHIVO="$DOCULIFE_REMOTE_ARCHIVO"
 EOF
-  echo "instala: escrita configuracion en $conf"
+  echo "instala: configuracion escrita en $conf (desde doculife.conf del repo)"
 }
 
 crea_arbol() {
@@ -48,7 +51,7 @@ crea_arbol() {
 instala_bin() {
   bindir="$1"; libdir="$2"
   mkdir -p "$bindir" "$libdir"
-  for c in promo arch sube sincro lista-archivo; do
+  for c in promo arch sube sincro lista-archivo configura-nube; do
     cp "$SRC_DIR/bin/$c" "$bindir/$c"
     chmod 755 "$bindir/$c"
   done
@@ -59,7 +62,7 @@ instala_bin() {
 
 instala_pc() {
   [ "$(id -u)" = "0" ] || { echo "instala pc: requiere sudo/root" >&2; exit 1; }
-  BASE="$BASE_PC"
+  BASE="$DOCULIFE_BASE_PC"
   BINDIR="/usr/local/bin"
   LIBDIR="/usr/local/lib/doculife"
   CONF="/etc/doculife.conf"
@@ -124,11 +127,11 @@ EOF
   systemctl enable docu-life-unificado.mount docu-life-todo.mount
   echo "instala: unidades systemd creadas y habilitadas (unificado, todo); timer de sube instalado SIN habilitar"
   echo "instala: falta mergerfs (apt install mergerfs) y 'user_allow_other' en /etc/fuse.conf"
-  echo "instala: PC listo. Lee $BASE/LEEME.txt"
+  echo "instala: PC listo. Lee $BASE/LEEME.txt y ejecuta 'configura-nube'"
 }
 
 instala_movil() {
-  BASE="$BASE_MOVIL"
+  BASE="$DOCULIFE_BASE_MOVIL"
   PREFIX="$HOME"
   BINDIR="$PREFIX/bin"
   LIBDIR="$PREFIX/lib/doculife"
@@ -151,7 +154,7 @@ instala_movil() {
     echo "instala: anadido $BINDIR al PATH en ~/.bashrc"
   fi
 
-  echo "instala: Termux listo. Lee $BASE/LEEME.txt"
+  echo "instala: Termux listo. Lee $BASE/LEEME.txt y ejecuta 'configura-nube'"
   echo "instala: crea los widgets en Termux:Widget apuntando a ~/.shortcuts/boton-promo.sh y boton-arch.sh"
 }
 

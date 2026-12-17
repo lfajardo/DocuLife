@@ -21,11 +21,14 @@ Comandos (iguales en PC y movil):
   lista-archivo P  busca bajo demanda en el archivo remoto, sin descargar nada.
 
 Primeros pasos:
+  0. Edita UNA sola vez doculife.conf en la raiz del repositorio (raices por
+     maquina, nombre del remote y rutas remotas). Es el unico fichero de
+     configuracion; instala.sh lo copia a cada maquina.
   1. Dependencias: PC: rclone, mergerfs (y 'user_allow_other' en /etc/fuse.conf).
      Movil (Termux): pkg install rclone.
-  2. Alta del remote WebDAV: ver docs/rclone-webdav.md
-     (rclone config -> webdav -> https://HOST/remote.php/dav/files/USUARIO/
-     con contrasena de aplicacion).
+  2. Tras instalar, en cada maquina: configura-nube
+     (crea el remote de rclone con el nombre de doculife.conf; solo pide
+     URL, usuario y contrasena de aplicacion). Ver docs/rclone-webdav.md.
   3. En cada maquina nueva: sincro --resync
   4. Dia a dia: trabaja en local/, marca con -nube o -arch, y ejecuta
      promo / arch / sube / sincro cuando toque.
