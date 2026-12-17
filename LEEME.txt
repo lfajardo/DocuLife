@@ -1,0 +1,50 @@
+DocuLife - kit de directorio unificado (PC + Termux)
+===================================================
+
+Estructura en esta raiz ($BASE):
+  local/         trabajo diario. Nunca se sincroniza.
+  sincronizado/  sincronizacion bidireccional con la nube (rclone bisync).
+  archivado/     spool de salida: se sube a la nube con "sube" y solo entonces
+                 se borran los ficheros locales. Los directorios nunca se borran.
+  unificado/     (solo PC) vista fusionada de sincronizado/ + local/.
+  todo/          (solo PC) vista de solo lectura que anade archivado/.
+
+Comandos (iguales en PC y movil):
+  promo RUTA...    mueve de local/ a sincronizado/ conservando la ruta relativa.
+                   Sin argumentos procesa los nombres terminados en -nube.
+  arch RUTA...     mueve a archivado/ (desde local/ o sincronizado/).
+                   Sin argumentos procesa los nombres terminados en -arch.
+  sube             sube archivado/ a la nube y borra SOLO los ficheros
+                   confirmados como subidos. Idempotente y re-ejecutable.
+  sincro           sincronizacion bidireccional de sincronizado/ con la nube.
+  sincro --resync  inicializa una maquina nueva; manda la nube.
+  lista-archivo P  busca bajo demanda en el archivo remoto, sin descargar nada.
+
+Primeros pasos:
+  0. Configura UNA sola vez: ./configura.sh (interactivo; edita doculife.conf
+     en la raiz del repo). Ese fichero es PORTATIL y no lleva secrets: se
+     puede copiar tal cual a todas las maquinas. instala.sh lo copia a cada
+     una segun sea PC o movil.
+  1. Dependencias: PC: rclone, mergerfs (y 'user_allow_other' en /etc/fuse.conf).
+     Movil (Termux): pkg install rclone.
+  2. Tras instalar, en cada maquina: configura-nube
+     (crea el remote de rclone con el nombre de doculife.conf; solo pide
+     URL, usuario y contrasena de aplicacion). El secret queda solo en el
+     rclone de esa maquina, nunca en doculife.conf: cada maquina puede tener
+     su propia contrasena de aplicacion. Ver docs/rclone-webdav.md.
+  3. En cada maquina nueva: sincro --resync
+  4. Dia a dia: trabaja en local/, marca con -nube o -arch, y ejecuta
+     promo / arch / sube / sincro cuando toque.
+
+Movil (Termux):
+  - Comparte ficheros desde cualquier app hacia Termux; recibido con
+    ~/.shortcuts/recibir-compartido.sh caen en local/_compartido/.
+  - Crea dos widgets de Termux:Widget con ~/.shortcuts/boton-promo.sh y
+    ~/.shortcuts/boton-arch.sh para promocionar o archivar lo recibido.
+  - sube y sincro se ejecutan a mano desde la terminal con red adecuada.
+
+Timer opcional en PC (desactivado por defecto):
+  systemctl enable --now docu-life-sube.timer
+
+Nada se borra en local sin confirmacion de subida a la nube, y ningun
+proceso residente es obligatorio: todo se dispara por comando.

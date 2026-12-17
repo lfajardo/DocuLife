@@ -1,0 +1,58 @@
+#!/bin/sh
+set -u
+
+if [ -z "${DOCULIFE_LIB:-}" ]; then
+  for l in /usr/local/lib/doculife/common.sh "$HOME/lib/doculife/common.sh"; do
+    if [ -f "$l" ]; then DOCULIFE_LIB="$l"; break; fi
+  done
+fi
+if [ -z "${DOCULIFE_LIB:-}" ] || [ ! -f "$DOCULIFE_LIB" ]; then
+  echo "error: no se encuentra doculife-common.sh (instala DocuLife o define DOCULIFE_LIB)" >&2
+  exit 1
+fi
+. "$DOCULIFE_LIB"
+dl_load_conf || exit 1
+
+mueve_arch() {
+  src="$1"
+  p=$(realpath -m "$src")
+  case "$p" in
+    "$LOCAL"/*) rel=${p#"$LOCAL"/} ;;
+    "$SYNC"/*) rel=${p#"$SYNC"/} ;;
+    *) echo "arch: fuera de local/ o sincronizado/, se rechaza: $src" >&2; return 1 ;;
+  esac
+  dest="$ARC/$rel"
+  if [ -e "$dest" ]; then
+    echo "arch: ya existe el destino, se omite: $dest" >&2
+    return 1
+  fi
+  mkdir -p "$(dirname "$dest")"
+  mv -- "$p" "$dest"
+  echo "arch: $rel -> archivado/$rel"
+}
+
+if [ $# -gt 0 ]; then
+  rc=0
+  for a in "$@"; do
+    mueve_arch "$a" || rc=1
+  done
+  exit $rc
+fi
+
+find "$LOCAL" "$SYNC" -name '*-arch' -prune -print | while IFS= read -r f; do
+  case "$f" in
+    "$LOCAL"/*) rel=${f#"$LOCAL"/} ;;
+    *) rel=${f#"$SYNC"/} ;;
+  esac
+  dir=$(dirname "$rel")
+  base=$(basename "$rel")
+  nuevo=${base%-arch}
+  if [ "$dir" = "." ]; then dest="$ARC/$nuevo"; else dest="$ARC/$dir/$nuevo"; fi
+  if [ -e "$dest" ]; then
+    echo "arch: ya existe el destino, se omite: $dest" >&2
+    continue
+  fi
+  mkdir -p "$ARC/$dir"
+  mv -- "$f" "$dest"
+  echo "arch: $rel -> ${dest#"$ARC"/}"
+done

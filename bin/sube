@@ -1,0 +1,32 @@
+#!/bin/sh
+set -u
+
+if [ -z "${DOCULIFE_LIB:-}" ]; then
+  for l in /usr/local/lib/doculife/common.sh "$HOME/lib/doculife/common.sh"; do
+    if [ -f "$l" ]; then DOCULIFE_LIB="$l"; break; fi
+  done
+fi
+if [ -z "${DOCULIFE_LIB:-}" ] || [ ! -f "$DOCULIFE_LIB" ]; then
+  echo "error: no se encuentra doculife-common.sh (instala DocuLife o define DOCULIFE_LIB)" >&2
+  exit 1
+fi
+. "$DOCULIFE_LIB"
+dl_load_conf || exit 1
+
+if ! rclone copy "$ARC" "$REMOTE:$REMOTE_ARCHIVO"; then
+  echo "sube: fallo la subida; no se borra ningun fichero local" >&2
+  exit 1
+fi
+
+find "$ARC" -type f -exec sh -c '
+  arc="$1"; rem="$2"; rpath="$3"; shift 3
+  for f do
+    rel=${f#"$arc"/}
+    if [ -n "$(rclone lsjson "$rem:$rpath/$rel" --files-only 2>/dev/null)" ]; then
+      rm -f -- "$f"
+      echo "sube: confirmado en la nube y borrado local: $rel"
+    else
+      echo "sube: NO confirmado en la nube, se conserva: $rel" >&2
+    fi
+  done
+' sh "$ARC" "$REMOTE" "$REMOTE_ARCHIVO" {} +

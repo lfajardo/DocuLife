@@ -1,0 +1,44 @@
+#!/bin/sh
+set -u
+
+if [ -z "${DOCULIFE_LIB:-}" ]; then
+  for l in /usr/local/lib/doculife/common.sh "$HOME/lib/doculife/common.sh"; do
+    if [ -f "$l" ]; then DOCULIFE_LIB="$l"; break; fi
+  done
+fi
+if [ -z "${DOCULIFE_LIB:-}" ] || [ ! -f "$DOCULIFE_LIB" ]; then
+  echo "error: no se encuentra doculife-common.sh (instala DocuLife o define DOCULIFE_LIB)" >&2
+  exit 1
+fi
+. "$DOCULIFE_LIB"
+dl_load_conf || exit 1
+
+echo "configura-nube: crea el remote WebDAV llamado '$DOCULIFE_REMOTE' (el nombre sale de doculife.conf)"
+printf 'URL WebDAV (https://TU_HOST/remote.php/dav/files/TU_USUARIO/): '
+read -r url
+printf 'Usuario de Nextcloud: '
+read -r user
+printf 'Contrasena de aplicacion: '
+if stty -echo 2>/dev/null; then
+  read -r pass
+  stty echo 2>/dev/null
+  echo
+else
+  read -r pass
+fi
+
+if [ -z "$url" ] || [ -z "$user" ] || [ -z "$pass" ]; then
+  echo "configura-nube: faltan datos, no si ha cambiado nada" >&2
+  exit 1
+fi
+
+obscured=$(rclone obscure "$pass")
+rclone config create "$DOCULIFE_REMOTE" webdav url="$url" vendor=nextcloud user="$user" pass="$obscured" 2>/dev/null \
+  || rclone config update "$DOCULIFE_REMOTE" webdav url="$url" vendor=nextcloud user="$user" pass="$obscured"
+
+if rclone lsd "$DOCULIFE_REMOTE:" >/dev/null 2>&1; then
+  echo "configura-nube: remote '$DOCULIFE_REMOTE' configurado y verificado"
+else
+  echo "configura-nube: el remote se creo pero 'rclone lsd $DOCULIFE_REMOTE:' fallo; revisa URL/usuario/contrasena" >&2
+  exit 1
+fi
